@@ -10,9 +10,9 @@ Every booth at an art fair on your phone, with a map.
 
 - **Share report.** One tap builds a single file with your lists in walking order, each on its own floor map, plus every note, photo and voice recording. Email it to a client or partner, open it on any device later, or print it to PDF. On a phone it opens the share sheet.
 
-- **Sign in to sync (optional).** Sign in with your email (no password) and your lists, notes, photos and recordings are saved to the cloud and show up on every device you sign in on. "Share live link" gives a client or partner a read-only page for one list and its notes that stays up to date, and "Stop sharing" turns the link off.
+- **Sign in to sync (optional).** Create an account with your email and a password (or use an emailed sign-in link) and your lists, notes, photos and recordings are saved to the cloud and show up on every device you sign in on. "Share live link" gives a client or partner a read-only page for one list and its notes that stays up to date, and "Stop sharing" turns the link off.
 
-Without signing in, lists and notes stay on your device until you send a report or a backup.
+Without signing in, everything still works and is saved on that device, even after you close the browser. To get it onto another device or to someone else, send a report or a backup.
 
 It ships with **Art Basel Miami Beach 2026** (266 booths). It's built so anyone can add the next fair.
 

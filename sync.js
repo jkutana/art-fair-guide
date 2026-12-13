@@ -33,22 +33,62 @@
     document.querySelectorAll(".no-sync").forEach((e) => { e.hidden = !!user; });
   }
   function wireBar() {
+    const msg = (t) => { $("sync-msg").textContent = t; };
+    const creds = () => ({ email: $("sync-email").value.trim(), password: $("sync-pass").value });
+    const okEmail = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
+    const redirect = () => location.origin + location.pathname + (fair ? "?fair=" + encodeURIComponent(fair.id) : "");
+    const busy = (on) => { ["sync-signin", "sync-signup", "sync-send", "sync-forgot"].forEach((id) => { $(id).disabled = on; }); };
+    const friendly = (e) => /invalid login/i.test(e.message) ? "That email and password don't match. Try again, or use Forgot password."
+      : /not confirmed/i.test(e.message) ? "Confirm your email first: open the link we sent when you created the account."
+      : /rate|too many/i.test(e.message) ? "Too many emails just now. Wait a few minutes and try again."
+      : /already registered/i.test(e.message) ? "There's already an account for this email. Sign in instead."
+      : e.message;
+
     $("sync-open").addEventListener("click", () => { $("sync-form").hidden = false; $("sync-open").hidden = true; $("sync-email").focus(); });
-    $("sync-cancel").addEventListener("click", () => { $("sync-form").hidden = true; $("sync-open").hidden = false; });
-    $("sync-send").addEventListener("click", sendLink);
-    $("sync-email").addEventListener("keydown", (e) => { if (e.key === "Enter") sendLink(); });
+    $("sync-cancel").addEventListener("click", () => { $("sync-form").hidden = true; $("sync-open").hidden = false; msg(""); });
+
+    $("sync-form").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const { email, password } = creds();
+      if (!okEmail(email)) { msg("Enter your email address."); return; }
+      if (!password) { msg("Enter your password, or use the email link."); return; }
+      busy(true); msg("Signing in…");
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      busy(false); msg(error ? friendly(error) : "");
+    });
+    $("sync-signup").addEventListener("click", async () => {
+      const { email, password } = creds();
+      if (!okEmail(email)) { msg("Enter your email address."); return; }
+      if (password.length < 8) { msg("Pick a password of at least 8 characters."); return; }
+      busy(true); msg("Creating your account…");
+      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirect() } });
+      busy(false);
+      if (error) { msg(friendly(error)); return; }
+      msg(data.session ? "" : "Account made. Open the confirmation email once; after that, sign in with your password on any device.");
+    });
+    $("sync-send").addEventListener("click", async () => {
+      const { email } = creds();
+      if (!okEmail(email)) { msg("Enter your email address."); return; }
+      busy(true); msg("Sending…");
+      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect() } });
+      busy(false); msg(error ? friendly(error) : "Check your email and open the link on this device.");
+    });
+    $("sync-forgot").addEventListener("click", async () => {
+      const { email } = creds();
+      if (!okEmail(email)) { msg("Enter your email address first."); return; }
+      busy(true); msg("Sending…");
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirect() });
+      busy(false); msg(error ? friendly(error) : "Check your email for a link to choose a new password.");
+    });
+    $("sync-reset").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const pw = $("sync-newpass").value;
+      if (pw.length < 8) { $("sync-reset-msg").textContent = "At least 8 characters."; return; }
+      const { error } = await sb.auth.updateUser({ password: pw });
+      if (error) { $("sync-reset-msg").textContent = friendly(error); return; }
+      $("sync-reset").hidden = true; $("sync-newpass").value = ""; status("Password saved.");
+    });
     $("sync-signout").addEventListener("click", async () => { await sb.auth.signOut(); });
-  }
-  async function sendLink() {
-    const email = $("sync-email").value.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $("sync-msg").textContent = "Enter your email address."; return; }
-    $("sync-send").disabled = true; $("sync-msg").textContent = "Sending…";
-    const redirect = location.origin + location.pathname + (fair ? "?fair=" + encodeURIComponent(fair.id) : "");
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect } });
-    $("sync-send").disabled = false;
-    $("sync-msg").textContent = error
-      ? (/rate/i.test(error.message) ? "Too many sign-in emails just now. Wait a few minutes and try again." : "Couldn't send the email: " + error.message)
-      : "Check your email and open the link on this device. You can close this.";
   }
 
   // ---------- change tracking (called by app.js and notes.js) ----------
@@ -211,10 +251,11 @@
   document.addEventListener("DOMContentLoaded", () => {
     wireBar(); renderBar();
     sb.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") { $("sync-reset").hidden = false; $("sync-newpass").focus(); }
       const was = user && user.id;
       user = session ? session.user : null;
-      if (user && was !== user.id) { $("sync-form").hidden = true; renderBar(); if (fair) run(); }
-      if (!user) { lastSynced = null; renderBar(); status(""); }
+      if (user && was !== user.id) { $("sync-form").hidden = true; $("sync-pass").value = ""; renderBar(); if (fair) run(); }
+      if (!user) { lastSynced = null; $("sync-open").hidden = false; renderBar(); status(""); }
     });
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && user) run(); });
     window.addEventListener("online", () => { if (user) run(); });

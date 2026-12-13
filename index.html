@@ -21,13 +21,27 @@
     <div class="sync-bar" id="sync-bar" hidden>
       <div id="sync-in">
         <button type="button" class="btn small" id="sync-open">Sign in to save across devices</button>
-        <div class="inline-form" id="sync-form" hidden>
-          <input type="email" id="sync-email" placeholder="you@example.com" aria-label="Email" autocomplete="email">
-          <button type="button" class="btn primary small" id="sync-send">Email me a sign-in link</button>
-          <button type="button" class="btn small" id="sync-cancel">Cancel</button>
+        <form class="sync-form" id="sync-form" hidden autocomplete="on">
+          <input type="email" id="sync-email" placeholder="Email" aria-label="Email" autocomplete="username" required>
+          <input type="password" id="sync-pass" placeholder="Password (8+ characters)" aria-label="Password" autocomplete="current-password" minlength="8">
+          <div class="sync-actions">
+            <button type="submit" class="btn primary small" id="sync-signin">Sign in</button>
+            <button type="button" class="btn small" id="sync-signup">Create account</button>
+            <button type="button" class="btn small" id="sync-cancel">Cancel</button>
+          </div>
+          <div class="sync-actions">
+            <button type="button" class="linkish" id="sync-send">Email me a sign-in link instead</button>
+            <button type="button" class="linkish" id="sync-forgot">Forgot password?</button>
+          </div>
           <p class="status" id="sync-msg" aria-live="polite"></p>
-        </div>
+        </form>
       </div>
+      <form class="sync-form" id="sync-reset" hidden>
+        <p class="status">Choose a new password.</p>
+        <input type="password" id="sync-newpass" placeholder="New password (8+ characters)" aria-label="New password" autocomplete="new-password" minlength="8" required>
+        <div class="sync-actions"><button type="submit" class="btn primary small">Save password</button></div>
+        <p class="status" id="sync-reset-msg" aria-live="polite"></p>
+      </form>
       <div id="sync-out" hidden>
         <span class="sync-dot" aria-hidden="true"></span><span id="sync-who"></span> · <span id="sync-status" aria-live="polite"></span>
         <button type="button" class="linkish" id="sync-signout">Sign out</button>
