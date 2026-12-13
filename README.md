@@ -10,7 +10,9 @@ Every booth at an art fair on your phone, with a map.
 
 - **Share report.** One tap builds a single file with your lists in walking order, each on its own floor map, plus every note, photo and voice recording. Email it to a client or partner, open it on any device later, or print it to PDF. On a phone it opens the share sheet.
 
-Lists and notes stay on your device until you send a report or a backup. Nothing is uploaded anywhere.
+- **Sign in to sync (optional).** Sign in with your email (no password) and your lists, notes, photos and recordings are saved to the cloud and show up on every device you sign in on. "Share live link" gives a client or partner a read-only page for one list and its notes that stays up to date, and "Stop sharing" turns the link off.
+
+Without signing in, lists and notes stay on your device until you send a report or a backup.
 
 It ships with **Art Basel Miami Beach 2026** (266 booths). It's built so anyone can add the next fair.
 
@@ -46,6 +48,17 @@ python3 tools/extract_floorplan.py floorplan.pdf --page 2 --out sources/<id>/boo
 python3 tools/build_fair.py sources/<id>
 python3 -m http.server 8000
 ```
+
+## Turning on sync for your own copy
+
+Sync is off in copies of this repo until you connect your own Supabase project (the free tier is plenty for one person):
+
+1. Create a project at supabase.com.
+2. SQL Editor → paste `supabase/setup.sql` → Run. It creates the tables, a private file bucket, and rules so each person only sees their own data.
+3. Authentication → URL Configuration: set Site URL to your GitHub Pages address and add `https://<you>.github.io/<repo>/**` as a redirect URL.
+4. Put the Project URL, the publishable key and your site's hostname in `config.js`, then push.
+
+Supabase's built-in email sends only a few sign-in emails an hour. For more users, add your own email provider under Authentication → Emails.
 
 ## How "location on the floor" works
 

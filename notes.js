@@ -129,6 +129,7 @@
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     } catch (e) { status("Couldn't save. The browser may be out of space, or in a private window."); return; }
     notes.unshift(note); pending = []; $("note-text").value = ""; renderPending();
+    if (window.afgSync) window.afgSync.notePut(note.id);
     status("Saved on this device.");
     afterChange();
   }
@@ -171,7 +172,7 @@
         actions.replaceChildren(el("span", "status", "Delete this note? This can't be undone."));
         const yes = el("button", "btn danger small", "Delete"); yes.type = "button";
         const no = el("button", "btn small", "Keep"); no.type = "button";
-        yes.addEventListener("click", async () => { try { await remove(n.id); notes = notes.filter((x) => x.id !== n.id); afterChange(); } catch (e) { status("Couldn't delete it."); } });
+        yes.addEventListener("click", async () => { try { await remove(n.id); notes = notes.filter((x) => x.id !== n.id); if (window.afgSync) window.afgSync.noteDeleted(n.id); afterChange(); } catch (e) { status("Couldn't delete it."); } });
         no.addEventListener("click", renderList);
         actions.append(yes, no);
       });
@@ -216,6 +217,7 @@
         }
         const note = { id: String(n.id), fair: fair.id, booth: api().state.byCode.has(n.booth) ? n.booth : null, text: String(n.text || ""), created: Number(n.created) || Date.now(), attachments: atts };
         await put(note); notes.push(note); added++;
+        if (window.afgSync) window.afgSync.notePut(note.id);
       }
       notes.sort((a, b) => b.created - a.created);
       afterChange(); status(added ? `Restored ${added} ${added === 1 ? "note" : "notes"}.` : "Those notes are already here.");
@@ -233,6 +235,10 @@
     },
     total() { return notes.length; },
     all() { return notes.slice(); },
+    get(id) { return notes.find((n) => n.id === id) || null; },
+    async putLocal(note) { await put(note); },
+    async removeLocal(id) { await remove(id); notes = notes.filter((n) => n.id !== id); afterChange(); },
+    async addRemote(note) { if (notes.some((n) => n.id === note.id)) return; await put(note); notes.push(note); notes.sort((a, b) => b.created - a.created); afterChange(); },
     count(code) { return notes.filter((n) => n.booth === code).length; },
     forBooth(code) { return notes.filter((n) => n.booth === code); },
     summary,

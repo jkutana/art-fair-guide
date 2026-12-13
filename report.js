@@ -24,16 +24,18 @@
     return out + "</svg>";
   }
 
+  async function mediaSrc(a) { return a.url ? esc(safeUrl(a.url)) : await toDataUrl(a.blob); }
+
   async function noteHtml(n, withBooth) {
     let h = `<div class="note"><div class="note-meta">${withBooth ? withBooth + " · " : ""}${esc(fmtDate(n.created))}</div>`;
     if (n.text) h += `<p class="note-text">${esc(n.text)}</p>`;
     for (const a of n.attachments.filter((x) => x.kind === "audio")) {
-      h += `<audio controls preload="none" src="${await toDataUrl(a.blob)}"></audio><p class="print-only">Voice note: open the report file on a computer or phone to play it.</p>`;
+      h += `<audio controls preload="none" src="${await mediaSrc(a)}"></audio><p class="print-only">Voice note: open the report file on a computer or phone to play it.</p>`;
     }
     const imgs = n.attachments.filter((x) => x.kind === "image");
     if (imgs.length) {
       h += `<div class="photos">`;
-      for (const a of imgs) h += `<img src="${await toDataUrl(a.blob)}" alt="Photo from the note">`;
+      for (const a of imgs) h += `<img src="${await mediaSrc(a)}" alt="Photo from the note">`;
       h += `</div>`;
     }
     return h + `</div>`;
@@ -47,10 +49,24 @@
   }
 
   async function build(listId) {
-    const A = window.afg, fair = A.state.fair, store = A.state.store;
-    const notes = window.afgNotes ? window.afgNotes.all() : [];
-    const colors = {}; fair.sectors.forEach((s) => { colors[s.name] = s.color; });
+    const A = window.afg, store = A.state.store;
     const lists = (listId ? store.lists.filter((l) => l.id === listId) : store.lists).filter((l) => l.codes.length);
+    if (listId && !lists.length) return null;
+    const html = await render({
+      fair: A.state.fair, lists, notes: window.afgNotes ? window.afgNotes.all() : [], includeOthers: !listId,
+      title: listId ? lists[0].name : "Lists and notes", route: A.route, metaLine: A.metaLine, repo: (A.state.index || {}).repo,
+    });
+    if (!html) return null;
+    const title = listId ? lists[0].name : "Lists and notes", fair = A.state.fair;
+    const slug = (fair.id + "-" + title).replace(/[^\w-]+/g, "-").replace(/-+/g, "-").toLowerCase();
+    return { html, filename: `${slug}-${new Date().toISOString().slice(0, 10)}.html`, title: `${fair.name}: ${title}` };
+  }
+
+  // opts: {fair, lists:[{name,codes,notes,done}], notes:[{booth,text,created,attachments:[{kind,blob|url}]}], includeOthers, title, route, metaLine, repo, live}
+  async function render(opts) {
+    const A = { route: opts.route, metaLine: opts.metaLine, state: { byCode: new Map(opts.fair.booths.map((b) => [b.booth, b])) } };
+    const fair = opts.fair, notes = opts.notes, lists = opts.lists.filter((l) => l.codes.length), listId = !opts.includeOthers;
+    const colors = {}; fair.sectors.forEach((s) => { colors[s.name] = s.color; });
     const byBooth = (code) => notes.filter((n) => n.booth === code).sort((a, b) => a.created - b.created);
     const covered = new Set();
     let body = "", counts = { booths: 0, notes: 0, photos: 0, audio: 0 };
@@ -59,7 +75,7 @@
     for (const l of lists) {
       const stops = A.route(l.codes);
       const done = stops.filter((b) => l.done[b.booth]).length;
-      body += `<section class="list"><h2>${esc(l.name)}</h2><p class="sub">${stops.length} booths in walking order${done ? ` · ${done} visited` : ""}</p>${mapSvg(fair, stops, colors)}`;
+      body += `<section class="list"><h2>${esc(l.name)}</h2><p class="sub">${stops.length} ${stops.length === 1 ? "booth" : "booths"} in walking order${done ? ` · ${done} visited` : ""}</p>${mapSvg(fair, stops, colors)}`;
       for (let i = 0; i < stops.length; i++) {
         const b = stops[i], ns = byBooth(b.booth); covered.add(b.booth); counts.booths++; tally(ns);
         body += `<article class="stop">${boothHead(b, i + 1, A.metaLine)}`;
@@ -89,9 +105,11 @@
     }
 
     if (!body) return null;
-    const title = listId ? lists[0].name : "Lists and notes";
-    const repo = safeUrl((A.state.index || {}).repo);
-    const summary = [`${counts.booths} booths`, `${counts.notes} notes`, counts.photos && `${counts.photos} photos`, counts.audio && `${counts.audio} voice notes`].filter(Boolean).join(" · ");
+    const title = opts.title;
+    const repo = safeUrl(opts.repo);
+    const live = opts.live;
+    const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    const summary = [pl(counts.booths, "booth", "booths"), pl(counts.notes, "note", "notes"), counts.photos && pl(counts.photos, "photo", "photos"), counts.audio && pl(counts.audio, "voice note", "voice notes")].filter(Boolean).join(" · ");
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(fair.name)}: ${esc(title)}</title>
 <style>
@@ -119,13 +137,12 @@ a{color:var(--accent)}footer{margin-top:36px;color:var(--muted);font-size:.8rem;
 .print-only{display:none}
 @media print{button,audio{display:none}.print-only{display:block;color:var(--muted);font-size:.8rem;margin:4px 0 0}main{padding:0}.list{break-before:page}.list:first-of-type{break-before:auto}}
 </style></head><body><main>
-<div class="top"><div><h1>${esc(fair.name)}</h1><p class="sub">${esc(title)} · ${esc(summary)}<br>${esc([fair.dates, fair.venue].filter(Boolean).join(" · "))}<br>Prepared ${esc(new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }))}</p></div>
+<div class="top"><div><h1>${esc(fair.name)}</h1><p class="sub">${esc(title)} · ${esc(summary)}<br>${esc([fair.dates, fair.venue].filter(Boolean).join(" · "))}<br>${live ? `Shared list, read-only. Last changed ${esc(new Date(live.updated).toLocaleString(undefined, { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }))}. This page shows the latest version each time it's opened.` : `Prepared ${esc(new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }))}`}</p></div>
 <button onclick="window.print()">Print or save as PDF</button></div>
 ${body}
 <footer>Made with Art Fair Guide${repo ? ` (<a href="${esc(repo)}">${esc(repo.replace(/^https:\/\//, ""))}</a>)` : ""}. Booth data is from the fair's published floor plan; an unofficial guide.</footer>
 </main></body></html>`;
-    const slug = (fair.id + "-" + title).replace(/[^\w-]+/g, "-").replace(/-+/g, "-").toLowerCase();
-    return { html, filename: `${slug}-${new Date().toISOString().slice(0, 10)}.html`, title: `${fair.name}: ${title}` };
+    return html;
   }
 
   // After building, offer Send (phones), Download and Open. Send runs on its own tap so phones allow it.
@@ -156,6 +173,8 @@ ${body}
       offer(panel, statusEl, rep);
     } catch (e) { statusEl.textContent = "Couldn't build the report."; }
   }
+
+  window.afgReport = { render };
 
   document.addEventListener("DOMContentLoaded", () => {
     $("list-report").addEventListener("click", () => make(window.afg.state.store.active, "list-status", "list-report-panel"));

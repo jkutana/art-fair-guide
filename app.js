@@ -35,7 +35,10 @@
     if (!s.lists.some((l) => l.id === s.active)) s.active = s.lists[0].id;
     state.store = s;
   }
-  function saveStore() { try { localStorage.setItem(storeKey(), JSON.stringify(state.store)); } catch (e) { /* private mode: lists last for this visit */ } }
+  function saveStore(silent) {
+    try { localStorage.setItem(storeKey(), JSON.stringify(state.store)); } catch (e) { /* private mode: lists last for this visit */ }
+    if (!silent && window.afgSync) window.afgSync.listsChanged(state.store);
+  }
   function newList(name) { return { id: "l" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, codes: [], notes: {}, done: {} }; }
   function active() { return state.store.lists.find((l) => l.id === state.store.active); }
   function inActive(code) { return active().codes.includes(code); }
@@ -333,6 +336,9 @@
     pick.value = state.store.active;
     $("list-count").textContent = active().codes.length;
     $("list-delete").disabled = state.store.lists.length < 2;
+    const signed = window.afgSync && window.afgSync.signedIn();
+    $("list-share").textContent = signed ? (active().share ? "Copy live link" : "Share live link") : "Copy share link";
+    $("list-unshare").hidden = !(signed && active().share);
     const box = $("list-items"); box.replaceChildren();
     const r = route(active().codes);
     if (!r.length) { box.append(el("p", "empty", "Nothing here yet. Tap + next to any booth to add it. The list sorts itself into a walking route.")); return; }
@@ -387,9 +393,21 @@
     });
     $("list-share").addEventListener("click", async () => {
       const l = active(); if (!l.codes.length) { listStatus("Add some booths first."); return; }
+      if (window.afgSync && window.afgSync.signedIn()) {
+        listStatus("Making a live link…");
+        const live = await window.afgSync.shareList(l);
+        if (!live) { listStatus("Couldn't make the link. Check your connection and try again."); return; }
+        renderLists();
+        try { await navigator.clipboard.writeText(live); listStatus("Live link copied. Anyone with it can see this list and its notes, photos and recordings, read-only. It updates as you go."); }
+        catch (e) { listStatus(live); }
+        return;
+      }
       const url = location.origin + location.pathname + "?fair=" + encodeURIComponent(state.fair.id) + "#list=" + encodeURIComponent(l.name) + "&b=" + l.codes.join(",");
       try { await navigator.clipboard.writeText(url); listStatus("Link copied. It shares the booths, not your notes."); }
       catch (e) { listStatus(url); }
+    });
+    $("list-unshare").addEventListener("click", async () => {
+      await window.afgSync.stopSharing(active()); renderLists(); listStatus("Sharing is off. The old link no longer works.");
     });
     $("list-export").addEventListener("click", () => {
       const l = active();
@@ -486,14 +504,22 @@
     });
     const repo = safeUrl(index && index.repo); const rl = $("repo-link"); if (repo) rl.href = repo; else rl.hidden = true;
     setupFilters(); loadStore(); buildMap();
-    if (window.afgNotes) window.afgNotes.load(f);
+    if (window.afgNotes) await window.afgNotes.load(f);
     const shared = takeSharedList();
     renderAll(); setTab(shared ? "lists" : state.tab);
+    if (window.afgSync) window.afgSync.fairLoaded(f);
   }
 
   window.afg = {
     state, openSheet, setTab, route, metaLine, active,
     refresh() { renderBooths(); $("note-count").textContent = window.afgNotes ? window.afgNotes.total() : 0; },
+    saveLists() { saveStore(); renderAll(); },
+    applyLists(lists) { // from cloud sync: replace lists without echoing the change back
+      if (!lists.length) lists = [newList("My list")];
+      state.store.lists = lists;
+      if (!lists.some((l) => l.id === state.store.active)) state.store.active = lists[0].id;
+      saveStore(true); renderAll();
+    },
   };
 
   async function start() {
@@ -510,6 +536,11 @@
       pick.value = id;
       pick.addEventListener("change", () => { const u = new URL(location.href); u.searchParams.set("fair", pick.value); u.hash = ""; history.replaceState(null, "", u); loadFair(pick.value, idx); });
       await loadFair(id, idx);
+      const view = new URLSearchParams(location.search).get("view");
+      if (view) {
+        if (window.afgSync) window.afgSync.renderShared(view, window.afg);
+        else $("booth-list").replaceChildren(el("p", "empty", "Shared links need cloud sync, which isn't set up on this copy of the guide."));
+      }
     } catch (e) {
       $("booth-list").replaceChildren(el("p", "empty", "Couldn't load the fair data. If you opened index.html straight from your computer, run a local server instead (see the README)."));
     }

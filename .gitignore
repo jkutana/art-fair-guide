@@ -1,3 +1,5 @@
 work/
 __pycache__/
 .DS_Store
+_synctest.html
+_fake-supabase.js

@@ -18,6 +18,21 @@
       <select id="fair-pick" aria-label="Choose a fair" hidden></select>
     </div>
     <p class="sub" id="fair-meta"></p>
+    <div class="sync-bar" id="sync-bar" hidden>
+      <div id="sync-in">
+        <button type="button" class="btn small" id="sync-open">Sign in to save across devices</button>
+        <div class="inline-form" id="sync-form" hidden>
+          <input type="email" id="sync-email" placeholder="you@example.com" aria-label="Email" autocomplete="email">
+          <button type="button" class="btn primary small" id="sync-send">Email me a sign-in link</button>
+          <button type="button" class="btn small" id="sync-cancel">Cancel</button>
+          <p class="status" id="sync-msg" aria-live="polite"></p>
+        </div>
+      </div>
+      <div id="sync-out" hidden>
+        <span class="sync-dot" aria-hidden="true"></span><span id="sync-who"></span> · <span id="sync-status" aria-live="polite"></span>
+        <button type="button" class="linkish" id="sync-signout">Sign out</button>
+      </div>
+    </div>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Views">
@@ -81,6 +96,7 @@
       <div class="list-actions">
         <button type="button" class="btn" id="list-rename">Rename</button>
         <button type="button" class="btn" id="list-share">Copy share link</button>
+        <button type="button" class="btn" id="list-unshare" hidden>Stop sharing</button>
         <button type="button" class="btn primary" id="list-report">Share report</button>
         <button type="button" class="btn" id="list-export">Download</button>
         <label class="btn file">Import<input type="file" id="list-import" accept="application/json,.json" hidden></label>
@@ -133,7 +149,7 @@
 
   <footer class="foot">
     <p id="fair-note"></p>
-    <p>Unofficial guide, not made by or affiliated with the fair. Your lists and notes stay on this device. <a href="https://github.com/" id="repo-link">Make one for another fair</a>.</p>
+    <p>Unofficial guide, not made by or affiliated with the fair. Your lists and notes stay on this device unless you sign in to sync them. <a href="https://github.com/" id="repo-link">Make one for another fair</a>.</p>
   </footer>
 </div>
 
@@ -156,6 +172,9 @@
   <img id="photo-img" alt="Note photo">
 </div>
 
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="sync.js"></script>
 <script src="notes.js"></script>
 <script src="report.js"></script>
 <script src="app.js"></script>

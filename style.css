@@ -158,3 +158,8 @@ label.stack select { text-transform: none; letter-spacing: 0; font-size: .95rem;
 .photo-view img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
 .photo-view .btn { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; }
 .report-panel { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }
+.sync-bar { margin-top: 8px; font-size: .85rem; color: var(--muted); }
+.sync-bar .inline-form { margin-top: 6px; }
+.sync-bar input { max-width: 260px; }
+.sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3c9a5f; margin-right: 6px; vertical-align: middle; }
+.linkish { font: inherit; background: none; border: 0; color: var(--accent); text-decoration: underline; cursor: pointer; padding: 0 0 0 6px; }
