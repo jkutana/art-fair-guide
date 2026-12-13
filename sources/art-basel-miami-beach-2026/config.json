@@ -1,0 +1,19 @@
+{
+ "id": "art-basel-miami-beach-2026",
+ "name": "Art Basel Miami Beach 2026",
+ "dates": "December 4 to 6, 2026. VIP days December 2 and 3",
+ "venue": "Miami Beach Convention Center",
+ "links": {
+  "exhibitors": "https://www.artbasel.com/miami-beach/exhibitors",
+  "floorplan": "https://d2u3kfwd92fzu7.cloudfront.net/ABMB26_FINAL_Collateral_Floorplan_v29.pdf"
+ },
+ "note": "Booths and positions come from Art Basel's published floor plan. Home city and gallery type were added afterwards and may have mistakes.",
+ "sectors": [
+  {"name": "Galleries", "prefixes": ["A","B","C","D","E","F","G","H"], "color": "#d9d6cf", "about": "The main sector: 204 Modern and contemporary galleries"},
+  {"name": "Nova", "prefixes": ["N"], "color": "#a9c8ea", "about": "Work made in the last three years by one to three artists"},
+  {"name": "Positions", "prefixes": ["P"], "color": "#d8b7dc", "about": "One emerging artist, one project"},
+  {"name": "Survey", "prefixes": ["S"], "color": "#b9d9a8", "about": "Art-historical projects"},
+  {"name": "Zero 10", "prefixes": ["Z"], "color": "#9aa0a6", "about": "Digital art"}
+ ],
+ "types": ["Blue chip", "Established", "Emerging", "Modern & secondary", "Prints & editions", "Digital"]
+}

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Art Fair Guide</title>
+<meta name="description" content="Every booth at an art fair: sort by where it is on the floor, where the gallery is from, and what kind of gallery it is. Make your own lists and walk them on the map.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='11' height='11' rx='2' fill='%232f5d50'/%3E%3Crect x='18' y='3' width='11' height='11' rx='2' fill='%23a9c8ea'/%3E%3Crect x='3' y='18' width='11' height='11' rx='2' fill='%23d9d6cf'/%3E%3Crect x='18' y='18' width='11' height='11' rx='2' fill='%23d8b7dc'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div class="title-row">
+      <h1 id="fair-name">Art Fair Guide</h1>
+      <select id="fair-pick" aria-label="Choose a fair" hidden></select>
+    </div>
+    <p class="sub" id="fair-meta"></p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" id="tab-booths" aria-controls="view-booths" aria-selected="true">Booths</button>
+    <button role="tab" id="tab-map" aria-controls="view-map" aria-selected="false">Map</button>
+    <button role="tab" id="tab-lists" aria-controls="view-lists" aria-selected="false">My lists <span class="count" id="list-count">0</span></button>
+  </nav>
+
+  <section class="controls" id="controls" aria-label="Sort and filter">
+    <div class="control-row">
+      <input id="q" type="search" placeholder="Search galleries, artists, cities" aria-label="Search">
+      <label class="inline">Sort
+        <select id="sort">
+          <option value="walk">Location on the floor</option>
+          <option value="booth">Booth number</option>
+          <option value="city">Home city</option>
+          <option value="region">Home region</option>
+          <option value="type">Gallery type</option>
+          <option value="sector">Sector</option>
+          <option value="name">Name</option>
+        </select>
+      </label>
+    </div>
+    <div class="chips" id="sector-chips" role="group" aria-label="Sectors"></div>
+    <div class="control-row three">
+      <select id="f-type" aria-label="Gallery type"><option value="">All gallery types</option></select>
+      <select id="f-region" aria-label="Home region"><option value="">All regions</option></select>
+      <label class="check"><input type="checkbox" id="f-mine"> Only my list</label>
+    </div>
+    <p class="result-line" id="result-line" aria-live="polite"></p>
+  </section>
+
+  <main>
+    <section id="view-booths" role="tabpanel" aria-labelledby="tab-booths">
+      <div id="booth-list" class="booth-list"><p class="empty">Loading booths…</p></div>
+    </section>
+
+    <section id="view-map" role="tabpanel" aria-labelledby="tab-map" hidden>
+      <div class="map-tools">
+        <div class="legend" id="legend"></div>
+        <div class="zoom">
+          <button type="button" class="btn icon" id="zoom-out" aria-label="Zoom out">−</button>
+          <button type="button" class="btn icon" id="zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" class="btn" id="zoom-reset">Fit</button>
+        </div>
+      </div>
+      <div class="map-frame" id="map-frame">
+        <svg id="map" role="img" aria-label="Floor plan"></svg>
+      </div>
+      <p class="note">Tap a booth for details and what's next to it. Drag to move, pinch or use + and − to zoom. Dimmed booths don't match your filters. Numbered booths are on your list, in walking order.</p>
+    </section>
+
+    <section id="view-lists" role="tabpanel" aria-labelledby="tab-lists" hidden>
+      <div class="list-head">
+        <label class="inline grow">List
+          <select id="list-pick"></select>
+        </label>
+        <button type="button" class="btn" id="list-new">New list</button>
+      </div>
+      <div class="list-actions">
+        <button type="button" class="btn" id="list-rename">Rename</button>
+        <button type="button" class="btn" id="list-share">Copy share link</button>
+        <button type="button" class="btn" id="list-export">Download</button>
+        <label class="btn file">Import<input type="file" id="list-import" accept="application/json,.json" hidden></label>
+        <button type="button" class="btn danger" id="list-delete">Delete list</button>
+      </div>
+      <div class="inline-form" id="name-form" hidden>
+        <input id="name-input" aria-label="List name" maxlength="60">
+        <button type="button" class="btn primary" id="name-save">Save</button>
+        <button type="button" class="btn" id="name-cancel">Cancel</button>
+      </div>
+      <div class="inline-form" id="delete-form" hidden>
+        <span>Delete this list? This can't be undone.</span>
+        <button type="button" class="btn danger" id="delete-yes">Delete</button>
+        <button type="button" class="btn" id="delete-no">Keep it</button>
+      </div>
+      <p class="status" id="list-status" aria-live="polite"></p>
+      <div id="list-items" class="booth-list"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p id="fair-note"></p>
+    <p>Unofficial guide, not made by or affiliated with the fair. Your lists stay in this browser. <a href="https://github.com/" id="repo-link">Make one for another fair</a>.</p>
+  </footer>
+</div>
+
+<div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+  <div class="sheet-inner">
+    <div class="sheet-top">
+      <div>
+        <div class="sheet-kicker" id="sheet-kicker"></div>
+        <h2 id="sheet-title"></h2>
+      </div>
+      <button type="button" class="btn icon" id="sheet-close" aria-label="Close">×</button>
+    </div>
+    <div id="sheet-body"></div>
+  </div>
+</aside>
+
+<script src="app.js"></script>
+</body>
+</html>

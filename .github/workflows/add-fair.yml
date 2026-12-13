@@ -1,0 +1,108 @@
+name: Add a fair
+
+# Actions tab -> "Add a fair" -> Run workflow. Needs the ANTHROPIC_API_KEY secret.
+# Reads the fair's floor plan PDF, looks up every gallery with Claude, and opens a pull request.
+on:
+  workflow_dispatch:
+    inputs:
+      fair_id:
+        description: "Short id, lowercase with dashes, e.g. frieze-london-2027"
+        required: true
+      fair_name:
+        description: "Display name, e.g. Frieze London 2027"
+        required: true
+      dates:
+        description: "Dates as you want them shown"
+        default: ""
+      venue:
+        description: "Venue"
+        default: ""
+      floorplan_url:
+        description: "Link to the floor plan PDF (must be a vector PDF with selectable text)"
+        required: true
+      floorplan_page:
+        description: "Which page of the PDF has the map"
+        default: "1"
+      map_bottom:
+        description: "Optional: y position where the map ends and the A to Z index starts (leave blank to use the whole page)"
+        default: ""
+      exhibitors_url:
+        description: "Optional: link to the official exhibitor list"
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      FAIR_ID: ${{ inputs.fair_id }}
+      FAIR_NAME: ${{ inputs.fair_name }}
+      DATES: ${{ inputs.dates }}
+      VENUE: ${{ inputs.venue }}
+      FLOORPLAN_URL: ${{ inputs.floorplan_url }}
+      FLOORPLAN_PAGE: ${{ inputs.floorplan_page }}
+      MAP_BOTTOM: ${{ inputs.map_bottom }}
+      EXHIBITORS_URL: ${{ inputs.exhibitors_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pymupdf anthropic
+      - name: Check the id
+        run: |
+          echo "$FAIR_ID" | grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$' || { echo "fair_id must be lowercase letters, numbers and dashes"; exit 1; }
+      - name: Start the fair folder
+        run: |
+          mkdir -p "sources/$FAIR_ID" work
+          curl -sSfL "$FLOORPLAN_URL" -o work/floorplan.pdf
+          python3 - <<'PY'
+          import json, os
+          p = f"sources/{os.environ['FAIR_ID']}/config.json"
+          if not os.path.exists(p):
+              cfg = {
+                  "id": os.environ["FAIR_ID"], "name": os.environ["FAIR_NAME"],
+                  "dates": os.environ.get("DATES", ""), "venue": os.environ.get("VENUE", ""),
+                  "links": {"floorplan": os.environ["FLOORPLAN_URL"], "exhibitors": os.environ.get("EXHIBITORS_URL", "")},
+                  "note": "Booths and positions come from the fair's published floor plan. Home city and gallery type were looked up afterwards and may have mistakes.",
+                  "sectors": [{"name": "Galleries", "prefixes": [], "color": "#d9d6cf", "about": ""}],
+                  "types": ["Blue chip", "Established", "Emerging", "Modern & secondary", "Prints & editions", "Digital"],
+              }
+              json.dump(cfg, open(p, "w"), indent=1)
+          PY
+      - name: Read booths from the floor plan
+        run: |
+          args=(work/floorplan.pdf --page "$FLOORPLAN_PAGE" --out "sources/$FAIR_ID/booths.json")
+          [ -n "$MAP_BOTTOM" ] && args+=(--map-bottom "$MAP_BOTTOM")
+          python3 tools/extract_floorplan.py "${args[@]}" | tee work/extract.txt
+      - name: Look up each gallery with Claude
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python3 tools/enrich.py "sources/$FAIR_ID"
+      - name: Build the fair file
+        run: python3 tools/build_fair.py "sources/$FAIR_ID" | tee work/build.txt
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="add-fair/$FAIR_ID-$GITHUB_RUN_ID"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add "sources/$FAIR_ID" fairs
+          git commit -m "Add $FAIR_NAME"
+          git push -u origin "$branch"
+          {
+            echo "Adds **$FAIR_NAME** from the floor plan PDF."
+            echo
+            echo "Before merging:"
+            echo "- Set the sectors in \`sources/$FAIR_ID/config.json\` (booth-code prefixes and colors), then re-run \`python3 tools/build_fair.py sources/$FAIR_ID\`."
+            echo "- Spot-check \`galleries.tsv\`: cities and types came from web searches."
+            echo
+            echo '```'; cat work/extract.txt work/build.txt; echo '```'
+          } > work/pr.md
+          gh pr create --title "Add $FAIR_NAME" --body-file work/pr.md
