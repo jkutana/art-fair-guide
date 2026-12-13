@@ -118,18 +118,36 @@
   }
 
   // ---------- route for a list: nearest next booth, starting from the first one on a floor walk ----------
+  const routeCache = new Map();
   function route(codes) {
-    const left = codes.map((c) => state.byCode.get(c)).filter(Boolean);
-    if (!left.length) return [];
-    left.sort((a, b) => a.walk - b.walk);
-    const out = [left.shift()];
-    while (left.length) {
-      const [cx, cy] = center(out[out.length - 1]);
-      let bi = 0, bd = Infinity;
-      left.forEach((b, i) => { const [x, y] = center(b); const d = Math.hypot(x - cx, y - cy); if (d < bd) { bd = d; bi = i; } });
-      out.push(left.splice(bi, 1)[0]);
-    }
-    return out;
+    const key = state.fair.id + ":" + codes.slice().sort().join(",");
+    if (!routeCache.has(key)) { if (routeCache.size > 50) routeCache.clear(); routeCache.set(key, computeRoute(codes)); }
+    return routeCache.get(key).slice();
+  }
+  function computeRoute(codes) {
+    // Shortest open walk through the booths: nearest-next from several starts, then uncross with 2-opt.
+    const pts = codes.map((c) => state.byCode.get(c)).filter(Boolean);
+    if (pts.length < 3) return pts.sort((a, b) => a.walk - b.walk);
+    const c = pts.map(center), n = pts.length;
+    const d = (i, j) => Math.hypot(c[i][0] - c[j][0], c[i][1] - c[j][1]);
+    const len = (t) => { let s = 0; for (let k = 1; k < t.length; k++) s += d(t[k - 1], t[k]); return s; };
+    const starts = n <= 60 ? [...Array(n).keys()] : [pts.indexOf(pts.slice().sort((a, b) => a.walk - b.walk)[0])];
+    let best = null, bestLen = Infinity;
+    starts.forEach((s0) => {
+      const t = [s0], left = new Set([...Array(n).keys()].filter((i) => i !== s0));
+      while (left.size) { const last = t[t.length - 1]; let bi = -1, bd = Infinity; left.forEach((i) => { const x = d(last, i); if (x < bd) { bd = x; bi = i; } }); t.push(bi); left.delete(bi); }
+      for (let improved = true, guard = 0; improved && guard < 50; guard++) {
+        improved = false;
+        for (let i = 0; i < n - 1; i++) for (let j = i + 1; j < n; j++) {
+          const before = (i > 0 ? d(t[i - 1], t[i]) : 0) + (j < n - 1 ? d(t[j], t[j + 1]) : 0);
+          const after = (i > 0 ? d(t[i - 1], t[j]) : 0) + (j < n - 1 ? d(t[i], t[j + 1]) : 0);
+          if (after + 1e-6 < before) { t.splice(i, j - i + 1, ...t.slice(i, j + 1).reverse()); improved = true; }
+        }
+      }
+      const L = len(t); if (L < bestLen) { bestLen = L; best = t; }
+    });
+    const out = best.map((i) => pts[i]);
+    return out[0].walk > out[out.length - 1].walk ? out.reverse() : out; // start from the end nearer the start of a floor walk
   }
 
   // ---------- map ----------
@@ -458,7 +476,7 @@
     const res = await fetch("fairs/" + encodeURIComponent(id) + ".json");
     if (!res.ok) throw new Error("fair " + id + " not found");
     const f = await res.json();
-    state.fair = f; state.byCode = new Map(f.booths.map((b) => [b.booth, b]));
+    state.index = index; state.fair = f; state.byCode = new Map(f.booths.map((b) => [b.booth, b]));
     document.title = f.name + " · Art Fair Guide";
     $("fair-name").textContent = f.name;
     $("fair-meta").textContent = [f.dates, f.venue].filter(Boolean).join(" · ");
@@ -474,7 +492,7 @@
   }
 
   window.afg = {
-    state, openSheet, setTab,
+    state, openSheet, setTab, route, metaLine, active,
     refresh() { renderBooths(); $("note-count").textContent = window.afgNotes ? window.afgNotes.total() : 0; },
   };
 

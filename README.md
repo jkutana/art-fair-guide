@@ -8,7 +8,9 @@ Every booth at an art fair on your phone, with a map.
 - **Your lists.** Tap + to add a booth. Each list sorts itself into a walking route, numbered on the map, with a visited checkbox and notes for each stop. Make as many lists as you want ("Must see", "Second pass", "Prints"). Share a list as a link, or download it and import it on another device.
 - **Notes.** Write a note, record a voice memo, or add photos, on their own or tied to a booth. A booth's notes show up when you tap it on the map or in the list. Back up downloads everything, recordings and photos included, and Restore brings it back on any device.
 
-Lists and notes stay on your device. Nothing is uploaded anywhere.
+- **Share report.** One tap builds a single file with your lists in walking order, each on its own floor map, plus every note, photo and voice recording. Email it to a client or partner, open it on any device later, or print it to PDF. On a phone it opens the share sheet.
+
+Lists and notes stay on your device until you send a report or a backup. Nothing is uploaded anywhere.
 
 It ships with **Art Basel Miami Beach 2026** (266 booths). It's built so anyone can add the next fair.
 
@@ -47,7 +49,7 @@ python3 -m http.server 8000
 
 ## How "location on the floor" works
 
-Every booth has its rectangle from the official floor plan. "Location on the floor" walks the hall in bands, row by row, switching direction each row the way you'd walk the aisles. "Closest booths" measures the gap between booth edges, so a booth's neighbors and the booths across the aisle come first. A list's route starts at the stop nearest the start of the floor walk, then always goes to the closest stop you haven't visited.
+Every booth has its rectangle from the official floor plan. "Location on the floor" walks the hall in bands, row by row, switching direction each row the way you'd walk the aisles. "Closest booths" measures the gap between booth edges, so a booth's neighbors and the booths across the aisle come first. A list's route is the shortest walk through its stops that the app can find: it tries starting from each stop, always goes to the closest unvisited one, then removes any crossings.
 
 ## Data
 

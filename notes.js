@@ -232,6 +232,7 @@
       fillBoothPicker(); renderList(); if (api().refresh) api().refresh();
     },
     total() { return notes.length; },
+    all() { return notes.slice(); },
     count(code) { return notes.filter((n) => n.booth === code).length; },
     forBooth(code) { return notes.filter((n) => n.booth === code); },
     summary,

@@ -81,6 +81,7 @@
       <div class="list-actions">
         <button type="button" class="btn" id="list-rename">Rename</button>
         <button type="button" class="btn" id="list-share">Copy share link</button>
+        <button type="button" class="btn primary" id="list-report">Share report</button>
         <button type="button" class="btn" id="list-export">Download</button>
         <label class="btn file">Import<input type="file" id="list-import" accept="application/json,.json" hidden></label>
         <button type="button" class="btn danger" id="list-delete">Delete list</button>
@@ -96,6 +97,7 @@
         <button type="button" class="btn" id="delete-no">Keep it</button>
       </div>
       <p class="status" id="list-status" aria-live="polite"></p>
+      <div class="report-panel" id="list-report-panel" hidden></div>
       <div id="list-items" class="booth-list"></div>
     </section>
     <section id="view-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
@@ -117,9 +119,12 @@
         <label class="inline grow">Show
           <select id="note-filter"></select>
         </label>
+        <button type="button" class="btn primary" id="note-report">Share report</button>
         <button type="button" class="btn" id="note-backup">Back up</button>
         <label class="btn file">Restore<input type="file" id="note-restore" accept="application/json,.json" hidden></label>
       </div>
+      <p class="status" id="note-status-2" aria-live="polite"></p>
+      <div class="report-panel" id="note-report-panel" hidden></div>
       <p class="result-line" id="note-count-line"></p>
       <div id="note-list" class="note-list"></div>
       <p class="note">Notes, recordings and photos stay on this device. Use Back up to save a copy or move them to another phone.</p>
@@ -152,6 +157,7 @@
 </div>
 
 <script src="notes.js"></script>
+<script src="report.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
