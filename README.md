@@ -6,7 +6,6 @@ Every booth at an art fair on your phone, with a map.
 - **Sort and filter.** Sort by location on the floor, booth number, home city, home region, gallery type or sector. Filter by sector, type and region.
 - **Map.** The floor plan, zoomable. Tap a booth to see who it is, where they're from, and the closest booths around it.
 - **Your lists.** Tap + to add a booth. Each list sorts itself into a walking route, numbered on the map, with a visited checkbox and notes for each stop. Make as many lists as you want ("Must see", "Second pass", "Prints"). Share a list as a link, or download it and import it on another device.
-
 - **Notes.** Write a note, record a voice memo, or add photos, on their own or tied to a booth. A booth's notes show up when you tap it on the map or in the list. Back up downloads everything, recordings and photos included, and Restore brings it back on any device.
 
 Lists and notes stay on your device. Nothing is uploaded anywhere.
