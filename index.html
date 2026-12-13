@@ -23,7 +23,8 @@
   <nav class="tabs" role="tablist" aria-label="Views">
     <button role="tab" id="tab-booths" aria-controls="view-booths" aria-selected="true">Booths</button>
     <button role="tab" id="tab-map" aria-controls="view-map" aria-selected="false">Map</button>
-    <button role="tab" id="tab-lists" aria-controls="view-lists" aria-selected="false">My lists <span class="count" id="list-count">0</span></button>
+    <button role="tab" id="tab-lists" aria-controls="view-lists" aria-selected="false">Lists <span class="count" id="list-count">0</span></button>
+    <button role="tab" id="tab-notes" aria-controls="view-notes" aria-selected="false">Notes <span class="count" id="note-count">0</span></button>
   </nav>
 
   <section class="controls" id="controls" aria-label="Sort and filter">
@@ -97,11 +98,37 @@
       <p class="status" id="list-status" aria-live="polite"></p>
       <div id="list-items" class="booth-list"></div>
     </section>
+    <section id="view-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
+      <p class="empty" id="note-unavailable" hidden>Notes can't be saved in this browser mode (often a private window). Open the guide in a normal window to keep notes.</p>
+      <div class="composer" id="note-composer">
+        <label class="stack">About
+          <select id="note-booth"></select>
+        </label>
+        <textarea id="note-text" placeholder="What you saw, who you met, prices, follow-ups" aria-label="Note text"></textarea>
+        <div class="att-row" id="note-pending" hidden></div>
+        <div class="composer-actions">
+          <button type="button" class="btn" id="note-rec">Record audio</button>
+          <label class="btn file">Add photo<input type="file" id="note-photo" accept="image/*" multiple hidden></label>
+          <button type="button" class="btn primary" id="note-save">Save note</button>
+        </div>
+        <p class="status" id="note-status" aria-live="polite"></p>
+      </div>
+      <div class="list-head notes-head">
+        <label class="inline grow">Show
+          <select id="note-filter"></select>
+        </label>
+        <button type="button" class="btn" id="note-backup">Back up</button>
+        <label class="btn file">Restore<input type="file" id="note-restore" accept="application/json,.json" hidden></label>
+      </div>
+      <p class="result-line" id="note-count-line"></p>
+      <div id="note-list" class="note-list"></div>
+      <p class="note">Notes, recordings and photos stay on this device. Use Back up to save a copy or move them to another phone.</p>
+    </section>
   </main>
 
   <footer class="foot">
     <p id="fair-note"></p>
-    <p>Unofficial guide, not made by or affiliated with the fair. Your lists stay in this browser. <a href="https://github.com/" id="repo-link">Make one for another fair</a>.</p>
+    <p>Unofficial guide, not made by or affiliated with the fair. Your lists and notes stay on this device. <a href="https://github.com/" id="repo-link">Make one for another fair</a>.</p>
   </footer>
 </div>
 
@@ -119,6 +146,12 @@
   </div>
 </aside>
 
+<div class="photo-view" id="photo-view" hidden>
+  <button type="button" class="btn icon" id="photo-close" aria-label="Close photo">×</button>
+  <img id="photo-img" alt="Note photo">
+</div>
+
+<script src="notes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

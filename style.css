@@ -125,3 +125,35 @@ label.check input { width: auto; }
 .lists-toggle { display: flex; gap: 6px; flex-wrap: wrap; }
 .foot { color: var(--muted); font-size: .8rem; border-top: 1px solid var(--line); padding-top: 12px; }
 .foot p { margin: 4px 0; }
+
+/* Notes */
+.tabs button { padding-inline: 4px; }
+.composer { display: grid; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.composer textarea { min-height: 84px; }
+label.stack { display: grid; gap: 4px; font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+label.stack select { text-transform: none; letter-spacing: 0; font-size: .95rem; color: var(--fg); }
+.composer-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.composer-actions .primary { margin-left: auto; }
+.btn.recording { background: var(--danger); border-color: var(--danger); color: #fff; font-variant-numeric: tabular-nums; }
+.btn.small { padding: 4px 10px; font-size: .82rem; }
+.att-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.att { position: relative; display: flex; align-items: center; }
+.att img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
+.att audio { max-width: 260px; height: 40px; }
+.att-x { position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; line-height: 1; }
+.notes-head { margin-top: 16px; }
+.note-list { display: grid; gap: 8px; }
+.note { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; min-width: 0; }
+.note-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+.note-booth { font: inherit; font-weight: 600; display: inline-flex; gap: 8px; align-items: center; background: none; border: 0; padding: 0; color: var(--fg); cursor: pointer; text-align: left; }
+.note-loose { color: var(--muted); font-size: .85rem; }
+.note-time { color: var(--muted); font-size: .8rem; }
+.note-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note audio { width: 100%; height: 40px; }
+.note-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.photo { padding: 0; border: 0; background: none; cursor: zoom-in; }
+.photo img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
+.note-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.photo-view { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.88); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.photo-view img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
+.photo-view .btn { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; }

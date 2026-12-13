@@ -88,7 +88,8 @@
     const name = el("span", "row-name", b.name);
     if (b.kabinett) name.append(el("span", "tag", "Kabinett"));
     if (b.sector !== state.fair.sectors[0].name) name.append(el("span", "tag", b.sector));
-    main.append(name, el("span", "row-meta", metaLine(b) + (b.area ? " · " + b.area : "")));
+    const nc = window.afgNotes ? window.afgNotes.count(b.booth) : 0;
+    main.append(name, el("span", "row-meta", metaLine(b) + (b.area ? " · " + b.area : "") + (nc ? ` · ${nc} ${nc === 1 ? "note" : "notes"}` : "")));
     if (b.artists) main.append(el("span", "row-art", b.artists));
     main.addEventListener("click", () => openSheet(b.booth));
     const add = el("button", "add", inActive(b.booth) ? "✓" : "+"); add.type = "button";
@@ -265,6 +266,24 @@
     });
     body.append(lt);
 
+    body.append(el("h3", null, "Notes"));
+    const mineNotes = window.afgNotes ? window.afgNotes.forBooth(code) : [];
+    if (mineNotes.length) {
+      const nl = el("div", "near");
+      mineNotes.slice(0, 3).forEach((n) => {
+        const btn = el("button"); btn.type = "button"; btn.style.gridTemplateColumns = "1fr auto";
+        const txt = n.text ? (n.text.length > 90 ? n.text.slice(0, 89) + "…" : n.text) : window.afgNotes.summary(n);
+        btn.append(el("span", null, txt), el("small", null, window.afgNotes.summary(n)));
+        btn.addEventListener("click", () => { closeSheet(); setTab("notes"); window.afgNotes.show(code); });
+        nl.append(btn);
+      });
+      if (mineNotes.length > 3) nl.append(el("small", null, `and ${mineNotes.length - 3} more`));
+      body.append(nl);
+    }
+    const addNote = el("button", "btn", "Add a note"); addNote.type = "button";
+    addNote.addEventListener("click", () => { closeSheet(); setTab("notes"); window.afgNotes && window.afgNotes.compose(code); });
+    body.append(addNote);
+
     const toMap = el("button", "btn", "Show on map"); toMap.type = "button";
     toMap.addEventListener("click", () => { closeSheet(); setTab("map"); centerOn(b); });
     body.append(toMap);
@@ -390,14 +409,14 @@
   // ---------- tabs and controls ----------
   function setTab(t) {
     state.tab = t;
-    ["booths", "map", "lists"].forEach((k) => { $("tab-" + k).setAttribute("aria-selected", String(k === t)); $("view-" + k).hidden = k !== t; });
-    $("controls").hidden = t === "lists";
+    ["booths", "map", "lists", "notes"].forEach((k) => { $("tab-" + k).setAttribute("aria-selected", String(k === t)); $("view-" + k).hidden = k !== t; });
+    $("controls").hidden = t === "lists" || t === "notes";
     if (t === "map") paintMap();
   }
   function renderAll() { renderBooths(); paintMap(); renderLists(); }
 
   function wireControls() {
-    ["booths", "map", "lists"].forEach((k) => $("tab-" + k).addEventListener("click", () => setTab(k)));
+    ["booths", "map", "lists", "notes"].forEach((k) => $("tab-" + k).addEventListener("click", () => setTab(k)));
     $("q").addEventListener("input", (e) => { state.q = e.target.value; renderBooths(); paintMap(); });
     $("sort").addEventListener("change", (e) => { state.sort = e.target.value; renderBooths(); });
     $("f-type").addEventListener("change", (e) => { state.type = e.target.value; renderBooths(); paintMap(); });
@@ -449,9 +468,15 @@
     });
     const repo = safeUrl(index && index.repo); const rl = $("repo-link"); if (repo) rl.href = repo; else rl.hidden = true;
     setupFilters(); loadStore(); buildMap();
+    if (window.afgNotes) window.afgNotes.load(f);
     const shared = takeSharedList();
     renderAll(); setTab(shared ? "lists" : state.tab);
   }
+
+  window.afg = {
+    state, openSheet, setTab,
+    refresh() { renderBooths(); $("note-count").textContent = window.afgNotes ? window.afgNotes.total() : 0; },
+  };
 
   async function start() {
     wireControls(); wireMap(); wireLists();
